@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1710">
+  <meta name="description" content="Take the wheel and spot wildlife on a rain-soaked jungle trail.">
+  <title>Jungle Safari</title>
+  <link rel="stylesheet" href="safari.css">
+  <script src="safari.js" defer></script>
+</head>
+<body>
+  <main class="safari" id="safari" aria-label="Jungle Safari driving game">
+    <div class="landscape" aria-hidden="true">
+      <img class="plate is-visible" id="scene-front" src="assets/creek-crossing.jpg" alt="" draggable="false">
+      <img class="plate" id="scene-back" alt="" draggable="false">
+      <img class="plate cockpit" src="assets/creek-crossing.jpg" alt="" draggable="false">
+    </div>
+
+    <header class="topbar">
+      <div class="wordmark"><span class="compass" aria-hidden="true">✦</span> Jungle Safari</div>
+      <div class="toolbar">
+        <button id="log-button" class="outline" type="button" disabled>Field journal <span id="log-count">0</span></button>
+        <button id="pause-button" class="outline" type="button" disabled>Pause</button>
+      </div>
+    </header>
+
+    <section class="intro" id="intro" aria-labelledby="game-title">
+      <p class="eyebrow">The rainforest trail</p>
+      <h1 id="game-title">Jungle<br>Safari</h1>
+      <p class="intro-copy">Drive a rain-soaked forest trail. Stop to look around and record wildlife in your field journal.</p>
+      <button class="primary" id="start-button" type="button">Start safari</button>
+    </section>
+
+    <section class="encounter" id="encounter" aria-labelledby="encounter-title" hidden>
+      <p class="eyebrow" id="encounter-location"></p>
+      <h2 id="encounter-title"></h2>
+      <p id="encounter-hint"></p>
+      <button class="primary" id="spot-button" type="button">Record sighting</button>
+    </section>
+
+    <div class="hud" id="hud" hidden>
+      <div class="route">
+        <div class="route-label"><span id="sector">Forest trail</span><span id="distance">0 / 565 m</span></div>
+        <progress id="route-progress" value="0" max="565" aria-label="Distance along the trail"></progress>
+      </div>
+      <p class="keys"><kbd>W</kbd><kbd>↑</kbd> Drive <kbd>Space</kbd> Brake <kbd>A</kbd><kbd>D</kbd> Steer / look <kbd>E</kbd> Record</p>
+      <div class="speed" aria-label="Vehicle speed"><span id="speed">0</span> <span>km/h</span></div>
+    </div>
+
+    <p id="camera-hint" class="camera-hint"></p>
+
+    <div class="touch-controls" id="touch-controls" aria-label="Driving controls" hidden>
+      <div>
+        <button class="outline" type="button" data-drive="left" aria-label="Steer left">◀</button>
+        <button class="outline" type="button" data-drive="right" aria-label="Steer right">▶</button>
+      </div>
+      <div>
+        <button class="outline" type="button" data-drive="brake">Brake</button>
+        <button class="primary" type="button" data-drive="drive">Drive</button>
+      </div>
+    </div>
+
+    <dialog id="panel" aria-labelledby="panel-title">
+      <p class="eyebrow" id="panel-label"></p>
+      <h2 id="panel-title"></h2>
+      <div id="panel-body"></div>
+      <button class="primary" id="panel-button" type="button">Continue safari</button>
+    </dialog>
+
+    <div id="announcement" class="sr-only" role="status"></div>
+  </main>
+</body>
+</html>
