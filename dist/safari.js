@@ -66,12 +66,16 @@ function updateWildlife(dt) {
     }
     if (encounter.state === 'watching') {
       encounter.timer += dt;
-      if (encounter.timer >= 2.2 && ahead <= 24) {
+      // Let the driver watch the entire first crossing from a stationary jeep.
+      const ready = encounter.animal.species === 'deer'
+        ? speed === 0 && ahead <= 24
+        : ahead <= 24;
+      if (encounter.timer >= 2.2 && ready) {
         encounter.state = 'crossing';
         encounter.timer = 0;
       }
     } else if (encounter.state === 'crossing') {
-      encounter.progress = Math.min(1, encounter.progress + dt / (encounter.animal.species === 'elephant' ? 10 : 7));
+      encounter.progress = Math.min(1, encounter.progress + dt / (['elephant', 'deer'].includes(encounter.animal.species) ? 10 : 7));
       if (encounter.progress === 1) {
         encounter.state = 'resting';
         encounter.timer = 0;
@@ -196,9 +200,9 @@ function resume() {
   animation = requestAnimationFrame(frame);
 }
 
-function start() {
+function start(preview = false) {
   jungleAudio.begin();
-  distance = 0;
+  distance = preview ? encounters[0].animal.at - 8.1 : 0;
   wildlifeClock = 0;
   for (const encounter of encounters) {
     encounter.state = 'waiting';
@@ -258,14 +262,50 @@ function closePanel() {
   else resume();
 }
 
-ui['end-button'].addEventListener('click', () => showPanel('finish'));
-ui['panel-end'].addEventListener('click', () => {
-  if (mode !== 'pause' && mode !== 'journal') return;
-  ui.panel.close();
-  mode = 'drive';
-  showPanel('finish');
+const exitDialog = ui['exit-dialog'];
+
+function requestExit() {
+  if (mode === 'drive') {
+    cancelAnimationFrame(animation);
+    clearControls();
+    mode = 'exit';
+  }
+  exitDialog.showModal();
+}
+
+function cancelExit() {
+  exitDialog.close();
+  if (mode === 'exit') resume();
+}
+
+function exitToTitle() {
+  mode = 'intro';
+  cancelAnimationFrame(animation);
+  clearControls();
+  jungleAudio.stop();
+  exitDialog.close();
+  if (ui.panel.open) ui.panel.close();
+  sightings.clear();
+  ui['log-count'].textContent = 0;
+  ui['pause-button'].disabled = ui['log-button'].disabled = true;
+  ui['end-button'].hidden = ui.hud.hidden = ui.encounter.hidden = true;
+  ui['touch-controls'].hidden = true;
+  activeWildlife = null;
+  ui.safari.classList.remove('is-driving');
+  ui.intro.hidden = false;
+  ui['start-button'].focus();
+}
+
+ui['end-button'].addEventListener('click', requestExit);
+ui['panel-end'].addEventListener('click', requestExit);
+ui['exit-confirm'].addEventListener('click', exitToTitle);
+ui['exit-cancel'].addEventListener('click', cancelExit);
+exitDialog.addEventListener('cancel', event => {
+  event.preventDefault();
+  cancelExit();
 });
-ui['start-button'].addEventListener('click', start);
+ui['start-button'].addEventListener('click', () => start());
+ui['preview-button'].addEventListener('click', () => start(true));
 ui['pause-button'].addEventListener('click', () => showPanel('pause'));
 ui['log-button'].addEventListener('click', () => showPanel('journal'));
 ui['spot-button'].addEventListener('click', recordSighting);
@@ -276,7 +316,7 @@ ui.panel.addEventListener('cancel', event => {
 });
 
 window.addEventListener('keydown', event => {
-  if (mode !== 'drive' || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (exitDialog.open || mode !== 'drive' || event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.code === 'Escape') {
     event.preventDefault();
     showPanel('pause');

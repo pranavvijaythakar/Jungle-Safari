@@ -108,3 +108,32 @@ dialog .primary { margin-top: .5rem; }
   .intro { margin: 0; padding-block: .4rem; }
   .intro h1 { font-size: 3rem; }
 }
+
+#end-button, #panel-end { border-color: #d5b577; color: #ffe0a0; }
+#preview-button { margin-top: .5rem; }
+#exit-dialog p { line-height: 1.5; }
+#exit-confirm { margin-left: .45rem; }
+.safari { min-height: 100dvh; }
+.is-driving .encounter { bottom: auto; top: 6.8rem; padding: .85rem 1rem; }
+.is-driving .encounter h2 { font-size: 1.65rem; }
+.is-driving .encounter p { font-size: .82rem; margin: .3rem 0; }
+@media (max-width: 820px), (max-height: 560px) {
+  .wordmark, .is-driving .wordmark, .keys { display: none; }
+  .topbar { justify-content: center; padding: max(.5rem,env(safe-area-inset-top)) .4rem .35rem; }
+  .toolbar { gap: .25rem; flex-wrap: nowrap; width: 100%; justify-content: center; }
+  .toolbar button { padding: .3rem .4rem; font-size: clamp(.72rem,3.2vw,.86rem); }
+  .is-driving .encounter { top: calc(3.75rem + env(safe-area-inset-top)); left: .65rem; right: .65rem; max-width: none; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .25rem; padding: .5rem; }
+  .is-driving .encounter h2 { font-size: 1.3rem; }
+  .is-driving .encounter .eyebrow { display: none; }
+  #spot-button { grid-row: 1 / span 2; grid-column: 2; padding-inline: .55rem; font-size: .82rem; }
+  .is-driving .encounter p { margin: 0; font-size: .75rem; }
+  .touch-controls button { min-height: 48px; min-width: 48px; }
+  .camera-hint { bottom: calc(7.4rem + env(safe-area-inset-bottom)); font-size: .78rem; }
+}
+@media (max-height: 560px) {
+  .is-driving .encounter { right: auto; max-width: 45%; top: 3.6rem; padding: .25rem .5rem; }
+  .is-driving .camera-hint, .is-driving #encounter-hint { display: none; }
+  .hud { grid-template-columns: 1fr auto; padding: .3rem 1rem; }
+  .touch-controls { bottom: 3rem; }
+  .intro-copy { margin: .5rem 0; }
+}

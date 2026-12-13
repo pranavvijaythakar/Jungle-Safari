@@ -29,4 +29,12 @@ Then open `http://localhost:8000`.
 
 Use the keyboard or hold the on-screen driving controls. When the jeep is stopped, left and right turn your head from the driver’s seat. The bonnet stays aligned with the track and moves out of your field of view as you turn. The forest uses detailed foliage, a textured clay track and a photographic cockpit. Slow to 7 km/h or below and face an animal to record it. At a crossing, the jeep stops before the animals and can continue once they clear the track. You can finish the route with any number of sightings and replay at the end.
 
-On phones, hold Drive and tap or hold the steering and brake buttons. End safari is available while driving, paused, or viewing the journal. It shows distance travelled and sightings, with an option to drive again.
+On phones, hold Drive and use the steering or brake buttons. Select **Exit Game** from the toolbar, pause menu or journal. Cancel returns to the current run or menu. Confirming stops the sound, clears this run’s sightings and returns to the start screen. **Start safari** always starts at zero metres.
+
+## Creek crossing preview
+
+Select **Deer crossing** to start parked about eight metres before the crossing. Wait for the herd to look towards the jeep and cross in sequence at normal game speed. Look left or right to follow them, especially in portrait orientation. Record the sighting, then hold Drive once the herd clears. The same encounter is on the full route at 145 metres.
+
+The deer prototype uses a procedural WebGL mesh with a turning head, weight shifts, articulated legs and contact shadows. Browsers without WebGL use the existing fallback model. The creek has denser undergrowth, ground detail and shade. The other five species retain their existing models.
+
+The scene still layers projected vegetation and a photographic cockpit over a canvas trail. A higher-fidelity version would need a shared 3D scene with depth testing, detailed rigged wildlife, terrain and foliage meshes, physically based materials and dynamic lighting. Mobile performance would need testing on devices with different GPU budgets.

@@ -189,6 +189,7 @@ function createDriveView(canvas, wildlife) {
   function render(z, speed, offset, steer, look, clock, encounters) {
     resize();
     if (!width || !height) return [];
+    const creek = clamp(1 - Math.max(0,Math.abs(z-137)-12)/15,0,1);
     const vehicleHeading = (trailAt(z + 2) - trailAt(z - 2)) / 4 + steer * 0.10;
     const heading = vehicleHeading + look * 0.63;
     const eyeX = trailAt(z) + offset;
@@ -306,13 +307,29 @@ function createDriveView(canvas, wildlife) {
         ellipse(ctx, mark.x, mark.y, spread, spread * 0.17, "#4b4c35");
         ellipse(ctx, mark.x + spread * 0.08, mark.y - spread * 0.018, spread * 0.88, spread * 0.115, "#8a8b62");
       }
-      if (depth > 70 || clay.naturalWidth) continue;
+      if (creek && depth > 1 && depth < 42) {
+        // Broad pools of shadow are fixed to the forest floor as the jeep moves.
+        for (let i=0;i<5;i++) {
+          const patch = project(depth+i*.78, 3.4*Math.sin(segment*3.1+i*1.76));
+          if (!patch) continue;
+          const shade = ctx.createRadialGradient(patch.x,patch.y,0,patch.x,patch.y,patch.scale*2);
+          shade.addColorStop(0, `rgba(12,26,14,${creek*.31})`);
+          shade.addColorStop(1,'rgba(12,26,14,0)');
+          ctx.save();
+          ctx.translate(0,patch.y);
+          ctx.scale(1,Math.min(.65,2.6/patch.depth));
+          ctx.translate(0,-patch.y);
+          ellipse(ctx,patch.x,patch.y,patch.scale*2,patch.scale*2,shade);
+          ctx.restore();
+        }
+      }
+      if (depth > 70 || (clay.naturalWidth && !creek)) continue;
       for (let index = 0; index < tile.stones.length; index++) {
         const stone = tile.stones[index];
         const stoneDepth = depth + (index + 1) * STEP / (tile.stones.length + 1);
         const point = project(stoneDepth, stone.x);
         if (!point || point.depth < 1.15) continue;
-        const size = stone.size * point.scale;
+        const size = stone.size * point.scale * (clay.naturalWidth ? .35 : 1);
         ellipse(ctx, point.x, point.y, size, size * 0.32, index % 2 ? "#4c4030" : "#a78357");
       }
     }
@@ -322,6 +339,20 @@ function createDriveView(canvas, wildlife) {
     for (let segment = Math.max(0, nearStart - 5); segment < nearStart + SIGHT / STEP; segment++) {
       const tile = terrain[segment % terrain.length];
       const depth = segment * STEP + tile.offset - z;
+      if (creek && depth > 1 && depth < 50) {
+        const rng = random(segment*71+19);
+        for (const side of [-1,1]) {
+          for (let k=0; k<15; k++) {
+            const d = depth + rng()*STEP;
+            const bank = 2.9 + rng()*6;
+            const point = project(d,side*bank);
+            if (!point || point.depth < 1 || Math.abs(z+d-145)<1.1) continue;
+            const art = ferns[k%ferns.length];
+            const tall = (.26 + rng()*.89) * point.scale * creek;
+            objects.push({point,art,tall,wide:tall*1.61,order:point.depth});
+          }
+        }
+      }
       for (const plant of tile.plants) {
         // Give the animals open banks and room to walk between the trees.
         if (Math.abs(plant.x) < 12 && wildlife.some(animal => Math.abs(animal.at - z - depth) < 9)) continue;
@@ -339,9 +370,10 @@ function createDriveView(canvas, wildlife) {
       if (encounter.state === 'gone') continue;
       for (let index = 0; index < animal.count; index++) {
         const trailDepth = animal.at + index * 3.3;
-        const progress = encounter.progress;
+        const deer = animal.species === 'deer';
+        const progress = deer ? clamp((encounter.progress-index*.085)/.83,0,1) : encounter.progress;
         const crossing = encounter.state === 'crossing';
-        const bank = 5.8 + index * 1.2;
+        const bank = deer ? 4.35 + index*.32 : 5.8 + index*1.2;
         const travelled = bank * 2 * progress;
         const lateral = animal.side * (bank - travelled);
         const x = trailAt(trailDepth) + lateral;
@@ -353,12 +385,13 @@ function createDriveView(canvas, wildlife) {
         const radius = base.scale * (animal.species === 'elephant' ? 3.5 : 1.75);
         if (base.x + radius < 0 || base.x - radius > width || base.y < horizon - height * 0.2) continue;
         const watching = encounter.state === 'watching' || encounter.state === 'resting';
-        const yaw = watching ? (animal.side < 0 ? 0.9 : 2.24)
+        const yaw = deer ? 0 : watching ? (animal.side < 0 ? 0.9 : 2.24)
           : animal.side < 0 ? 0 : Math.PI;
         const walkBlend = crossing ? Math.min(1, travelled / 0.4, (2 * bank - travelled) / 0.4) : 0;
         objects.push({
           species: animal.species, x, depth, yaw, travelled, walkBlend, clock,
-          base, ground, order: point.depth
+          attention: watching ? Math.min(1,encounter.timer*2) : crossing ? Math.max(0,1-progress*6) : 0,
+          stag: index === 0, base, ground, order: point.depth
         });
         if (base.x >= width * 0.11 && base.x <= width * 0.89 &&
           base.y >= height * 0.26 && base.y < height * 0.94 && point.depth < 34) {
@@ -371,7 +404,13 @@ function createDriveView(canvas, wildlife) {
       const fog = clamp((item.order - 18) / 170, 0, 0.65);
       if (item.species) {
         const size = item.base.scale * (item.species === 'elephant' ? 1.32 : 0.62);
-        ellipse(ctx, item.base.x, item.base.y, size, size * 0.22, '#20251872');
+        if (item.species === 'deer') {
+          for (let i=0;i<7;i++) {
+            ellipse(ctx,item.base.x+size*.35,item.base.y-size*.08,size*(.93+i*.09),size*(.095+i*.027),'#160e0715',-.065);
+          }
+        } else {
+          ellipse(ctx, item.base.x, item.base.y, size, size * 0.22, '#20251872');
+        }
         const projectVertex = (x, y, depth) => {
           const vertex = relative(x, item.ground + y, depth);
           return vertex.depth >= nearClip ? screen(vertex) : null;

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="safari.css">
   <script src="jungle-audio.js" defer></script>
   <script src="assets/coat-texture.js" defer></script>
+  <script src="deer.js" defer></script>
   <script src="wildlife-surface.js" defer></script>
   <script src="wildlife.js" defer></script>
   <script src="drive-view.js" defer></script>
@@ -26,7 +27,7 @@
       <div class="toolbar">
         <button id="sound-button" class="outline" type="button" aria-pressed="false">Sound off</button>
         <button id="log-button" class="outline" type="button" disabled>Field journal <span id="log-count">0</span></button>
-        <button id="end-button" class="outline" type="button" hidden>End safari</button>
+        <button id="end-button" class="outline" type="button" hidden>Exit Game</button>
         <button id="pause-button" class="outline" type="button" disabled>Pause</button>
       </div>
     </header>
@@ -36,6 +37,7 @@
       <h1 id="game-title">Jungle<br>Safari</h1>
       <p class="intro-copy">Drive a rain-soaked forest trail. Stop to look around and record wildlife in your field journal.</p>
       <button class="primary" id="start-button" type="button">Start safari</button>
+      <button class="outline" id="preview-button" type="button">Deer crossing</button>
     </section>
 
     <section class="encounter" id="encounter" aria-labelledby="encounter-title" hidden>
@@ -71,8 +73,15 @@
       <p class="eyebrow" id="panel-label"></p>
       <h2 id="panel-title"></h2>
       <div id="panel-body"></div>
-      <button id="panel-end" class="outline" type="button" hidden>End safari</button>
+      <button id="panel-end" class="outline" type="button" hidden>Exit Game</button>
       <button class="primary" id="panel-button" type="button">Continue safari</button>
+    </dialog>
+
+    <dialog id="exit-dialog" aria-labelledby="exit-title" aria-describedby="exit-note">
+      <h2 id="exit-title">Exit Game?</h2>
+      <p id="exit-note">This will end your safari and clear this run’s field journal.</p>
+      <button class="outline" id="exit-cancel" type="button" autofocus>Cancel</button>
+      <button class="primary" id="exit-confirm" type="button">Exit Game</button>
     </dialog>
 
     <div id="announcement" class="sr-only" role="status"></div>

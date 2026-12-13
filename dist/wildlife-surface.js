@@ -67,12 +67,13 @@ function createWildlifeSurface() {
       }
     }
   }
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  const sphereVertices = gl.createBuffer(), sphereIndices = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,sphereVertices);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
   const location=gl.getAttribLocation(program,'unit');
   gl.enableVertexAttribArray(location);
   gl.vertexAttribPointer(location,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,sphereIndices);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
@@ -88,12 +89,13 @@ function createWildlifeSurface() {
   };
   atlas.src=wildlifeCoatImage;
   gl.enable(gl.DEPTH_TEST);
+  const drawChital = createChitalRenderer(gl, compile);
   return function paint(ctx,item,parts,project,fog) {
     if (gl.isContextLost()) return false;
     const c=Math.cos(item.yaw), s=Math.sin(item.yaw);
     const origin=project(item.x,0,item.depth);
     if (!origin) return false;
-    const extent=item.species==='elephant'?4:2.2;
+    const extent=item.species==='elephant'?4:item.species==='deer'?1.6:2.2;
     const half=Math.ceil(origin.scale*extent*1.25);
     const target=Math.max(32,Math.min(1536,2*half));
     if (canvas.width!==target) canvas.width=canvas.height=target;
@@ -109,7 +111,27 @@ function createWildlifeSurface() {
     if (axes.some(a=>!a)) return false;
     gl.viewport(0,0,target,target);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.uniformMatrix4fv(uniforms.camera,false,new Float32Array([...axes.flatMap(a=>a.map((v,i)=>v-base[i])),...base]));
+    const matrix = new Float32Array([...axes.flatMap(a=>a.map((v,i)=>v-base[i])),...base]);
+    if (item.species === 'deer' && drawChital) {
+      const mesh = buildChital(item);
+      drawChital(mesh,matrix,fog);
+      for (const [x,y,z] of mesh.hooves) {
+        const p = project(item.x+x,0,item.depth+z);
+        if (!p || y > 0.10) continue;
+        ctx.fillStyle = `rgba(24,18,9,${.54*(1-y/.10)})`;
+        ctx.beginPath();
+        ctx.ellipse(p.x,p.y,p.scale*.071,p.scale*.018,0,0,2*Math.PI);
+        ctx.fill();
+      }
+      ctx.drawImage(canvas,left,top,half*2,half*2);
+      return true;
+    }
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER,sphereVertices);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,sphereIndices);
+    gl.enableVertexAttribArray(location);
+    gl.vertexAttribPointer(location,3,gl.FLOAT,false,0,0);
+    gl.uniformMatrix4fv(uniforms.camera,false,matrix);
     gl.uniform1f(uniforms.fog,fog);
     gl.uniform1f(uniforms.facing,c);
     for (const p of parts) {
