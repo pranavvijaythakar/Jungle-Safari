@@ -66,7 +66,7 @@ function updateWildlife(dt) {
     }
     if (encounter.state === 'watching') {
       encounter.timer += dt;
-      if (encounter.timer >= 2.2) {
+      if (encounter.timer >= 2.2 && ahead <= 24) {
         encounter.state = 'crossing';
         encounter.timer = 0;
       }
@@ -158,15 +158,17 @@ function frame(timestamp) {
   const actions = new Set(held.values());
   const turn = Number(actions.has('right')) - Number(actions.has('left'));
   const acceleration = actions.has('brake') ? -25 : actions.has('drive') ? 14 : -3.8;
-  const crossing = encounters.some(({animal, state, progress}) =>
-    (state === 'watching' || state === 'crossing' && progress < 0.9) &&
+  const crossing = encounters.find(({animal, state}) =>
+    (state === 'watching' || state === 'crossing') &&
     animal.at - distance > 0 && animal.at - distance < 16);
   const speedLimit = Math.abs(lateral) > 1.55 ? 14 : maxSpeed;
   speed = Math.max(0, Math.min(maxSpeed, speed + acceleration * dt));
-  if (crossing) speed = Math.min(speed, Math.max(0, (encounters.find(({animal, state}) =>
-    (state === 'watching' || state === 'crossing') && animal.at - distance > 0 && animal.at - distance < 16)?.animal.at - distance - 8) * 2));
+  if (crossing) {
+    const clearance = crossing.animal.at - distance - 8;
+    speed = clearance <= 0.15 ? 0 : Math.min(speed, 3.6 * Math.sqrt(8 * clearance));
+  }
   if (speed > speedLimit) speed = Math.max(speedLimit, speed - 24 * dt);
-  if (speed < 0.8 && !actions.has('drive')) {
+  if (speed === 0 || (speed < 0.8 && !actions.has('drive'))) {
     speed = 0;
     look = Math.max(-1, Math.min(1, look + turn * dt * 1.55));
     steer = 0;
@@ -210,6 +212,7 @@ function start() {
   sightings.clear();
   clearControls();
   ui['log-count'].textContent = 0;
+  ui['end-button'].hidden = false;
   ui.intro.hidden = true;
   ui.hud.hidden = false;
   ui['touch-controls'].hidden = false;
@@ -221,16 +224,19 @@ function start() {
 
 function showPanel(panel) {
   if (mode !== 'drive') return;
+  const ended = panel === 'finish';
+  if (ended) jungleAudio.stop();
+  ui['panel-end'].hidden = ended;
   mode = panel;
   cancelAnimationFrame(animation);
   clearControls();
   ui['panel-label'].textContent = panel === 'pause' ? 'Safari paused' : 'Field journal';
-  ui['panel-title'].textContent = { pause: 'Take a break', journal: 'Your sightings', finish: 'Trail complete' }[panel];
+  ui['panel-title'].textContent = { pause: 'Take a break', journal: 'Your sightings', finish: distance === trailLength ? 'Trail complete' : 'Safari ended' }[panel];
   ui['panel-button'].textContent = panel === 'finish' ? 'Drive again' : 'Continue safari';
   const summary = document.createElement('p');
   summary.textContent = panel === 'pause'
     ? 'Your place on the trail is saved until you continue.'
-    : `${sightings.size} of ${sightingCount} wildlife sightings recorded.`;
+    : `${ended ? Math.floor(distance) + " metres travelled. " : ""}${sightings.size} of ${sightingCount} wildlife sightings recorded.`;
   ui['panel-body'].replaceChildren(summary);
   if (panel !== 'pause' && sightings.size) {
     const list = document.createElement('ul');
@@ -252,6 +258,13 @@ function closePanel() {
   else resume();
 }
 
+ui['end-button'].addEventListener('click', () => showPanel('finish'));
+ui['panel-end'].addEventListener('click', () => {
+  if (mode !== 'pause' && mode !== 'journal') return;
+  ui.panel.close();
+  mode = 'drive';
+  showPanel('finish');
+});
 ui['start-button'].addEventListener('click', start);
 ui['pause-button'].addEventListener('click', () => showPanel('pause'));
 ui['log-button'].addEventListener('click', () => showPanel('journal'));

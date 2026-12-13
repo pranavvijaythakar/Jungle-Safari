@@ -18,7 +18,7 @@ function createDriveView(canvas, wildlife) {
     if (!needsResize) return;
     const bounds = canvas.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
-    const resolution = Math.min(window.devicePixelRatio || 1, 1.5, 1440 / bounds.width);
+    const resolution = Math.min(window.devicePixelRatio || 1, 2.5, Math.sqrt(3600000 / (bounds.width * bounds.height)));
     width = Math.max(1, Math.round(bounds.width * resolution));
     height = Math.max(1, Math.round(bounds.height * resolution));
     canvas.width = width;
@@ -185,13 +185,6 @@ function createDriveView(canvas, wildlife) {
     };
   });
 
-  const animalAtlas = new Image();
-  animalAtlas.src = 'assets/wildlife-atlas.png';
-  const spriteCells = {
-    deer: [100, 0, 422, 433, 1.62], elephant: [674, 0, 564, 428, 2.95],
-    gaur: [55, 434, 538, 403, 1.82], peafowl: [672, 431, 525, 407, 0.97],
-    tiger: [8, 848, 588, 399, 1.05], lion: [624, 841, 621, 406, 1.19]
-  };
 
   function render(z, speed, offset, steer, look, clock, encounters) {
     resize();
@@ -345,13 +338,12 @@ function createDriveView(canvas, wildlife) {
       const encounter = encounters.find(item => item.animal === animal);
       if (encounter.state === 'gone') continue;
       for (let index = 0; index < animal.count; index++) {
-        const t = clock * (animal.species === 'elephant' ? 0.46 : 0.66) + index * 1.68 + animal.at;
         const trailDepth = animal.at + index * 3.3;
         const progress = encounter.progress;
         const crossing = encounter.state === 'crossing';
-        const lateral = crossing || encounter.state === 'resting'
-          ? animal.side * (5.8 + index * 1.2) * (1 - 2 * progress)
-          : animal.side * (5.8 + index * 1.2);
+        const bank = 5.8 + index * 1.2;
+        const travelled = bank * 2 * progress;
+        const lateral = animal.side * (bank - travelled);
         const x = trailAt(trailDepth) + lateral;
         const depth = trailDepth - z;
         const ground = groundAt(trailDepth);
@@ -362,10 +354,10 @@ function createDriveView(canvas, wildlife) {
         if (base.x + radius < 0 || base.x - radius > width || base.y < horizon - height * 0.2) continue;
         const watching = encounter.state === 'watching' || encounter.state === 'resting';
         const yaw = watching ? (animal.side < 0 ? 0.9 : 2.24)
-          : animal.side < 0 ? 0.1 : 3.04;
-        const gait = crossing ? 0.8 : 0;
+          : animal.side < 0 ? 0 : Math.PI;
+        const walkBlend = crossing ? Math.min(1, travelled / 0.4, (2 * bank - travelled) / 0.4) : 0;
         objects.push({
-          species: animal.species, x, depth, yaw, gait, phase: clock * (animal.species === 'elephant' ? 3.5 : 5.6) + index * 1.1,
+          species: animal.species, x, depth, yaw, travelled, walkBlend, clock,
           base, ground, order: point.depth
         });
         if (base.x >= width * 0.11 && base.x <= width * 0.89 &&
@@ -380,25 +372,11 @@ function createDriveView(canvas, wildlife) {
       if (item.species) {
         const size = item.base.scale * (item.species === 'elephant' ? 1.32 : 0.62);
         ellipse(ctx, item.base.x, item.base.y, size, size * 0.22, '#20251872');
-        if (animalAtlas.complete && animalAtlas.naturalWidth) {
-          const [sx, sy, sw, sh, metres] = spriteCells[item.species];
-          const tall = metres * item.base.scale;
-          const wide = tall * sw / sh;
-          const movement = item.gait * Math.sin(item.phase) * tall * 0.012;
-          ctx.save();
-          ctx.globalAlpha = 1 - fog;
-          ctx.translate(item.base.x, item.base.y - movement);
-          if (item.yaw > 1.6) ctx.scale(-1, 1);
-          ctx.drawImage(animalAtlas, sx, sy, sw, sh,
-            -wide / 2, -tall, wide, tall);
-          ctx.restore();
-        } else {
-          const projectVertex = (x, y, depth) => {
-            const vertex = relative(x, item.ground + y, depth);
-            return vertex.depth >= nearClip ? screen(vertex) : null;
-          };
-          drawWildlife(ctx, item, projectVertex, fog);
-        }
+        const projectVertex = (x, y, depth) => {
+          const vertex = relative(x, item.ground + y, depth);
+          return vertex.depth >= nearClip ? screen(vertex) : null;
+        };
+        drawWildlife(ctx, item, projectVertex, fog);
       } else {
         ctx.globalAlpha = 1 - fog;
         const {point, tall, wide, art} = item;

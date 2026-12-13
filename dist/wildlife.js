@@ -39,6 +39,34 @@ const wildlifeModels = {
   }
 };
 
+// Stride is the distance between successive contacts of the same foot.
+const wildlifeGaits = {
+  deer:     { stride: 1.18, stance: 0.62, lift: 0.17, bob: 0.022 },
+  elephant: { stride: 1.78, stance: 0.72, lift: 0.16, bob: 0.037 },
+  gaur:     { stride: 1.48, stance: 0.68, lift: 0.14, bob: 0.028 },
+  tiger:    { stride: 1.42, stance: 0.64, lift: 0.12, bob: 0.019 },
+  lion:     { stride: 1.49, stance: 0.64, lift: 0.13, bob: 0.020 },
+  peafowl:  { stride: 0.61, stance: 0.57, lift: 0.09, bob: 0.017 }
+};
+
+// During stance the foot travels backwards at body speed, holding its
+// position on the trail. During swing it lifts and advances to the next contact.
+function wildlifeFoot(gait, travelled, offset, blend) {
+  const cycle = (travelled / gait.stride + offset) % 1;
+  const reach = gait.stride * gait.stance / 2;
+  if (cycle <= gait.stance) {
+    return { forward: (reach - cycle * gait.stride) * blend, lift: 0 };
+  }
+  const swing = (cycle - gait.stance) / (1 - gait.stance);
+  const eased = swing * swing * (3 - 2 * swing);
+  const correction = gait.stride * (1 - gait.stance) * swing * (1 - swing) * (2 * swing - 1);
+  return {
+    forward: (-reach + 2 * reach * eased + correction) * blend,
+    lift: gait.lift * Math.sin(Math.PI * swing) ** 2 * blend
+  };
+}
+
+let paintWildlifeSurface;
 const roundedMeshes = new Map();
 
 function roundedMesh(columns, rows) {
@@ -58,14 +86,18 @@ function roundedMesh(columns, rows) {
 }
 
 function drawWildlife(ctx, item, project, distanceFog) {
-  const { species, phase, yaw, gait } = item;
+  const { species, travelled, walkBlend, clock, yaw } = item;
+  const gait = wildlifeGaits[species];
+  const phase = travelled / gait.stride * 2 * Math.PI;
+  const bob = Math.sin(phase * 2) * gait.bob * walkBlend;
   const parts = [];
   const faces = [];
   const cosine = Math.cos(yaw), sine = Math.sin(yaw);
   const furDetail = item.depth < 23 ? 1 : 0;
 
   function volume(x, y, z, rx, ry, rz, colour, angle = 0, detail = '', size = 0) {
-    parts.push({ x, y, z, rx, ry, rz, colour, angle, detail, size });
+    const skin = size === 2 || detail === "plumage" || (species !== "peafowl" && colour === wildlifeModels[species].coat && size === 1);
+    parts.push({ skin, x, y, z, rx, ry, rz, colour, angle, detail, size });
   }
 
   function limb(ax, ay, bx, by, z, radius, colour) {
@@ -74,11 +106,14 @@ function drawWildlife(ctx, item, project, distanceFog) {
   }
 
   if (species === 'peafowl') {
-    const bob = 0.024 * Math.sin(phase * 1.4);
     for (const side of [-1, 1]) {
-      const step = Math.sin(phase + (side === 1 ? Math.PI : 0)) * 0.16 * gait;
-      limb(-0.07, 0.31, -0.10 + step, 0.03, side * 0.075, 0.018, '#766f52');
-      limb(-0.10 + step, 0.027, 0.02 + step, 0.028, side * 0.075, 0.018, '#82765c');
+      const { forward, lift } = wildlifeFoot(gait, travelled, side === 1 ? 0.5 : 0, walkBlend);
+      const z = side * 0.075;
+      const foot = -0.10 + forward;
+      const hock = -0.13 + forward * 0.42 - lift * 0.43;
+      limb(-0.07, 0.34 + bob, hock, 0.16 + lift * 0.6, z, 0.023, '#69634b');
+      limb(hock, 0.16 + lift * 0.6, foot, 0.021 + lift, z, 0.015, '#766f52');
+      limb(foot, 0.021 + lift, foot + 0.11, 0.018 + lift, z, 0.013, '#82765c');
     }
     volume(-0.52, 0.29, 0, 0.69, 0.076, 0.12, '#2b674a', 0.12, 'plumage', 1);
     volume(-0.16, 0.37, 0, 0.34, 0.16, 0.16, '#355c55', 0, '', 1);
@@ -91,21 +126,21 @@ function drawWildlife(ctx, item, project, distanceFog) {
     volume(0.183, 0.954 + bob, 0, 0.029, 0.018, 0.038, '#2b5875');
   } else {
     const model = wildlifeModels[species];
-    const stepLength = (species === 'elephant' ? 0.24 : 0.26) * gait;
-    const bob = Math.sin(phase * 2) * 0.026 * gait;
+    // Same-side hind contact precedes front contact in the four-beat walk.
+    const offsets = [0.75, 0.25, 0, 0.5];
     for (const [leg, base, top, side] of [
       [0, model.front, model.shoulder, -1], [1, model.front, model.shoulder, 1],
       [2, model.rear, model.hip, -1], [3, model.rear, model.hip, 1]
     ]) {
-      const position = phase + (leg === 0 || leg === 3 ? 0 : Math.PI);
-      const step = Math.sin(position) * stepLength;
-      const lift = Math.max(0, Math.cos(position)) * stepLength * 0.46;
+      const { forward, lift } = wildlifeFoot(gait, travelled, offsets[leg], walkBlend);
       const legZ = side * model.stance;
-      const kneeX = base + step * 0.32 + (leg > 1 ? -1 : 1) * model.ankle * 0.7;
-      const foot = base + step;
+      const bend = leg > 1 ? -1 : 1;
+      const jointX = base + forward * 0.45 + bend * (model.ankle * 0.7 + lift * 0.64);
+      const jointY = top * 0.48 + lift * 0.74 + bob * 0.45;
+      const foot = base + forward;
       const lower = species === 'gaur' ? '#c2b7a2' : model.legs;
-      limb(base, top + bob, kneeX, top * 0.49 + lift, legZ, model.ankle * 1.39, model.legs);
-      limb(kneeX, top * 0.49 + lift, foot, model.ankle * 0.58 + lift, legZ, model.ankle * 0.76, lower);
+      limb(base, top + bob, jointX, jointY, legZ, model.ankle * 1.39, model.legs);
+      limb(jointX, jointY, foot, model.ankle * 0.58 + lift, legZ, model.ankle * 0.76, lower);
       volume(foot + model.ankle * 0.38, model.ankle * 0.63 + lift, legZ,
         model.ankle * 0.97, model.ankle * 0.62, model.ankle * 0.92, species === 'deer' || species === 'gaur' ? '#4c3b30' : model.legs);
     }
@@ -133,15 +168,23 @@ function drawWildlife(ctx, item, project, distanceFog) {
         limb(ex - 0.09, 1.89 + bob, ex - 0.19, 2.01 + bob, side * 0.23, 0.045, '#b5a386');
       }
     }
+    if (species === 'tiger' || species === 'lion') {
+      for (const side of [-1, 1]) {
+        volume(mx + mrx * 0.54, my + bob, side * mrz * 0.56,
+          mrx * 0.72, mry * 0.71, mrz * 0.48, '#d5b99a');
+        volume(headX + headRX * 0.49, headY + headRY * 0.21 + bob, side * headRZ * 0.99,
+          0.008, 0.007, 0.006, '#d7ce99');
+      }
+    }
     if (species === 'elephant') {
-      const sway = Math.sin(phase) * (0.11 + gait * 0.14);
+      const sway = Math.sin(clock * 1.6) * 0.075 + Math.sin(phase) * walkBlend * 0.14;
       limb(1.81, 2.12, 2.01, 1.55, 0, 0.204, '#686159');
       limb(2.01, 1.58, 2.05 + sway, 0.93, 0, 0.153, '#69625a');
       limb(2.05 + sway, 0.96, 2.22 + sway, 0.67, 0, 0.11, '#746c62');
       for (const side of [-1, 1]) limb(1.75, 1.85, 2.45, 1.76, side * 0.28, 0.072, '#ddd1b3');
     }
     const [tailX, tailY, tipX, tipY] = model.tail;
-    const tailWave = Math.sin(phase * 0.83) * (species === 'deer' ? 0.035 : 0.12);
+    const tailWave = Math.sin(clock * 1.8 + phase * 0.3) * (species === 'deer' ? 0.035 : 0.12);
     limb(tailX, tailY + bob, tipX, tipY + tailWave, 0, model.ankle * 0.48, model.coat);
     if (species === 'tiger' || species === 'lion') {
       limb(tipX, tipY + tailWave, tipX - 0.39, tipY - 0.18 + tailWave, 0,
@@ -150,8 +193,12 @@ function drawWildlife(ctx, item, project, distanceFog) {
     }
   }
 
+  if (paintWildlifeSurface === undefined) paintWildlifeSurface = createWildlifeSurface();
+  if (paintWildlifeSurface && paintWildlifeSurface(ctx, item, parts, project, distanceFog)) return;
+
   for (const part of parts) {
-    const [columns, rows] = part.detail === 'stripes' ? [28, 15]
+    const [columns, rows] = item.depth > 48 ? [7, 5]
+      : part.detail === 'stripes' ? [28, 15]
       : part.detail === 'spots' ? [23, 14]
       : part.size === 2 ? [16 + furDetail * 3, 10] : part.size === 1 ? [13, 8] : [9, 6];
     const mesh = roundedMesh(columns, rows);

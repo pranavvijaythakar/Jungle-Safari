@@ -92,3 +92,19 @@ dialog .primary { margin-top: .5rem; }
   .keys { display: none; }
 }
 
+
+@media (max-width: 650px) {
+  .is-driving .topbar { justify-content: center; padding-inline: .4rem; }
+  .is-driving .wordmark { display: none; }
+  .toolbar { flex-wrap: wrap; justify-content: center; }
+  .touch-controls { bottom: calc(4rem + env(safe-area-inset-bottom)); }
+  .hud { padding-bottom: calc(.75rem + env(safe-area-inset-bottom)); }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .topbar { padding: .35rem .75rem; }
+  .encounter { left: .65rem; bottom: 7.35rem; padding: .5rem .75rem; max-width: 16rem; }
+  .encounter .eyebrow, .encounter #encounter-hint, .camera-hint { display: none; }
+  .encounter h2 { font-size: 1.3rem; }
+  .intro { margin: 0; padding-block: .4rem; }
+  .intro h1 { font-size: 3rem; }
+}

@@ -8,6 +8,8 @@
   <title>Jungle Safari</title>
   <link rel="stylesheet" href="safari.css">
   <script src="jungle-audio.js" defer></script>
+  <script src="assets/coat-texture.js" defer></script>
+  <script src="wildlife-surface.js" defer></script>
   <script src="wildlife.js" defer></script>
   <script src="drive-view.js" defer></script>
   <script src="safari.js" defer></script>
@@ -24,6 +26,7 @@
       <div class="toolbar">
         <button id="sound-button" class="outline" type="button" aria-pressed="false">Sound off</button>
         <button id="log-button" class="outline" type="button" disabled>Field journal <span id="log-count">0</span></button>
+        <button id="end-button" class="outline" type="button" hidden>End safari</button>
         <button id="pause-button" class="outline" type="button" disabled>Pause</button>
       </div>
     </header>
@@ -68,6 +71,7 @@
       <p class="eyebrow" id="panel-label"></p>
       <h2 id="panel-title"></h2>
       <div id="panel-body"></div>
+      <button id="panel-end" class="outline" type="button" hidden>End safari</button>
       <button class="primary" id="panel-button" type="button">Continue safari</button>
     </dialog>
 
