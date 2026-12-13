@@ -11,11 +11,8 @@
 </head>
 <body>
   <main class="safari" id="safari" aria-label="Jungle Safari driving game">
-    <div class="landscape" aria-hidden="true">
-      <img class="plate is-visible" id="scene-front" src="assets/creek-crossing.jpg" alt="" draggable="false">
-      <img class="plate" id="scene-back" alt="" draggable="false">
-      <img class="plate cockpit" src="assets/creek-crossing.jpg" alt="" draggable="false">
-    </div>
+    <canvas id="trail-view" aria-label="Live view of the jungle trail"></canvas>
+    <div class="landscape" aria-hidden="true"></div>
 
     <header class="topbar">
       <div class="wordmark"><span class="compass" aria-hidden="true">✦</span> Jungle Safari</div>
@@ -28,7 +25,7 @@
     <section class="intro" id="intro" aria-labelledby="game-title">
       <p class="eyebrow">The rainforest trail</p>
       <h1 id="game-title">Jungle<br>Safari</h1>
-      <p class="intro-copy">Drive a rain-soaked forest trail. Stop to look around and record wildlife in your field journal.</p>
+      <p class="intro-copy">Drive a rain-soaked forest trail. Stop at wildlife crossings and record sightings in your field journal.</p>
       <button class="primary" id="start-button" type="button">Start safari</button>
     </section>
 
@@ -41,8 +38,8 @@
 
     <div class="hud" id="hud" hidden>
       <div class="route">
-        <div class="route-label"><span id="sector">Forest trail</span><span id="distance">0 / 565 m</span></div>
-        <progress id="route-progress" value="0" max="565" aria-label="Distance along the trail"></progress>
+        <div class="route-label"><span id="sector">Forest trail</span><span id="distance">0 / 870 m</span></div>
+        <progress id="route-progress" value="0" max="870" aria-label="Distance along the trail"></progress>
       </div>
       <p class="keys"><kbd>W</kbd><kbd>↑</kbd> Drive <kbd>Space</kbd> Brake <kbd>A</kbd><kbd>D</kbd> Steer / look <kbd>E</kbd> Record</p>
       <div class="speed" aria-label="Vehicle speed"><span id="speed">0</span> <span>km/h</span></div>
