@@ -7,6 +7,7 @@
   <meta name="description" content="Take the wheel and spot wildlife on a rain-soaked jungle trail.">
   <title>Jungle Safari</title>
   <link rel="stylesheet" href="safari.css">
+  <script src="jungle-audio.js" defer></script>
   <script src="wildlife.js" defer></script>
   <script src="drive-view.js" defer></script>
   <script src="safari.js" defer></script>
@@ -21,6 +22,7 @@
     <header class="topbar">
       <div class="wordmark"><span class="compass" aria-hidden="true">✦</span> Jungle Safari</div>
       <div class="toolbar">
+        <button id="sound-button" class="outline" type="button" aria-pressed="false">Sound off</button>
         <button id="log-button" class="outline" type="button" disabled>Field journal <span id="log-count">0</span></button>
         <button id="pause-button" class="outline" type="button" disabled>Pause</button>
       </div>

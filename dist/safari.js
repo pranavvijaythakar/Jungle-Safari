@@ -33,6 +33,7 @@ const allWildlife = scenes.flatMap(scene => scene.wildlife ?? []);
 const sightingCount = allWildlife.length;
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
+const jungleAudio = createJungleAudio(ui['sound-button']);
 ui['route-progress'].max = trailLength;
 const drawTrail = createDriveView(ui['drive-view'], allWildlife);
 const keyActions = new Map([
@@ -165,7 +166,8 @@ function frame(timestamp) {
   if (crossing) speed = Math.min(speed, Math.max(0, (encounters.find(({animal, state}) =>
     (state === 'watching' || state === 'crossing') && animal.at - distance > 0 && animal.at - distance < 16)?.animal.at - distance - 8) * 2));
   if (speed > speedLimit) speed = Math.max(speedLimit, speed - 24 * dt);
-  if (speed === 0) {
+  if (speed < 0.8 && !actions.has('drive')) {
+    speed = 0;
     look = Math.max(-1, Math.min(1, look + turn * dt * 1.55));
     steer = 0;
   } else {
@@ -193,6 +195,7 @@ function resume() {
 }
 
 function start() {
+  jungleAudio.begin();
   distance = 0;
   wildlifeClock = 0;
   for (const encounter of encounters) {
