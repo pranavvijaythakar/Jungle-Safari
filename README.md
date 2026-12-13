@@ -1,24 +1,19 @@
 # Jungle Safari
 
-Drive a safari jeep through a rain-soaked rainforest and record wildlife in your field journal. The 565-metre route features spotted deer, Indian elephants, gaur and peafowl.
+Drive an 870-metre forest trail and record six wildlife sightings: spotted deer, Indian elephant, gaur, peafowl, Bengal tiger and Asiatic lion. The terrain is drawn live as the jeep moves. Animals walk across the track; stop and watch for them to turn towards the jeep. The graphics are stylised, not photographic.
 
 ## Play locally
 
-Open `dist/index.html` in a browser or start a static server from the project folder.
-
-```sh
-python3 -m http.server 8000 --directory dist
-```
-
-Then open `http://localhost:8000`.
+Open `dist/index.html` in a browser, or run `python3 -m http.server 8000 --directory dist` from the project folder and open http://localhost:8000.
 
 | Action | Keyboard |
 | --- | --- |
 | Accelerate | W or Up |
 | Brake | S, Down or Space |
-| Steer | A and D or Left and Right |
-| Look left and right while stopped | A and D or Left and Right |
+| Steer / look when stopped | A / D or Left / Right |
 | Record a sighting | E |
-| Pause or resume | Escape |
+| Pause | Escape |
 
-On touch screens, hold the driving controls. The left and right buttons pan the camera while the jeep is stopped. Slow to 7 km/h or below to record deer and elephants. Stop at the banyan clearing and turn towards each side to record gaur and peafowl. You can finish the route with any number of sightings and replay at the end.
+Hold the on-screen buttons on touch devices. Slow to 7 km/h or below to record an animal while it is visible. Open the field journal to review sightings. Finish the trail to replay.
+
+The static build has no external dependencies. This release candidate implements the behaviour from the separate project discussions in the repository's game UI rather than importing the separate HTML files.
