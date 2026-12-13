@@ -135,6 +135,42 @@ function createDriveView(canvas, wildlife) {
 
   const trees = [tree(19), tree(52), tree(99), tree(137)];
   const ferns = [fern(7), fern(23), fern(53)];
+  const foliage = new Image();
+  foliage.onload = () => {
+    const crops = [[0, 0, .314, 1], [.316, 0, .379, 1], [.667, .60, .333, .40]];
+    for (const [i, canvas] of [...trees, ...ferns].entries()) {
+      const [x, y, w, h] = crops[i < trees.length ? i % 2 : 2];
+      const painter = canvas.getContext('2d');
+      painter.clearRect(0, 0, canvas.width, canvas.height);
+      painter.save();
+      if (i % 2) { painter.translate(canvas.width, 0); painter.scale(-1, 1); }
+      painter.drawImage(foliage, x * foliage.width, y * foliage.height,
+        w * foliage.width, h * foliage.height, 0, 0, canvas.width, canvas.height);
+      painter.restore();
+    }
+  };
+  foliage.src = 'assets/foliage.png';
+  const clay = new Image();
+  clay.src = 'assets/clay.jpg';
+  const forest = new Image();
+  forest.src = 'assets/forest-trail.jpg';
+  const vehicle = new Image();
+  let dashboard;
+  vehicle.onload = () => {
+    dashboard = sprite(vehicle.width, vehicle.height, c => {
+      c.scale(vehicle.width, vehicle.height);
+      const outline = [[0,.906],[.105,.897],[.21,.83],[.258,.784],[.355,.767],
+        [.55,.766],[.677,.772],[.718,.784],[.754,.815],[.818,.80],[.89,.799],
+        [.95,.813],[1,.844],[1,1],[0,1]];
+      c.beginPath();
+      outline.forEach(([x,y], i) => i ? c.lineTo(x,y) : c.moveTo(x,y));
+      c.closePath();
+      c.clip();
+      c.drawImage(vehicle, 0, 0, 1, 1);
+    });
+  };
+  vehicle.src = 'assets/creek-crossing.jpg';
+
   const terrain = Array.from({ length: 192 }, (_, index) => {
     const rng = random(249 + index * 1413);
     return {
@@ -149,10 +185,19 @@ function createDriveView(canvas, wildlife) {
     };
   });
 
+  const animalAtlas = new Image();
+  animalAtlas.src = 'assets/wildlife-atlas.png';
+  const spriteCells = {
+    deer: [100, 0, 422, 433, 1.62], elephant: [674, 0, 564, 428, 2.95],
+    gaur: [55, 434, 538, 403, 1.82], peafowl: [672, 431, 525, 407, 0.97],
+    tiger: [8, 848, 588, 399, 1.05], lion: [624, 841, 621, 406, 1.19]
+  };
+
   function render(z, speed, offset, steer, look, clock, encounters) {
     resize();
     if (!width || !height) return [];
-    const heading = (trailAt(z + 2) - trailAt(z - 2)) / 4 + steer * 0.10 + look * 0.63;
+    const vehicleHeading = (trailAt(z + 2) - trailAt(z - 2)) / 4 + steer * 0.10;
+    const heading = vehicleHeading + look * 0.63;
     const eyeX = trailAt(z) + offset;
     const eyeY = groundAt(z) + 1.72;
     const bob = reduceMotion.matches ? 0 : Math.sin(z * 4.7) * speed * height * 0.00016;
@@ -163,6 +208,13 @@ function createDriveView(canvas, wildlife) {
     sky.addColorStop(1, "#b6b991");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, width, height);
+    if (forest.naturalWidth) {
+      const sw = forest.width * 0.62;
+      const sx = (forest.width - sw) * (0.5 + 0.49 * Math.sin(heading));
+      ctx.globalAlpha = 0.66;
+      ctx.drawImage(forest, sx, 0, sw, forest.height * 0.48, 0, 0, width, horizon + 2);
+      ctx.globalAlpha = 1;
+    }
     ctx.fillStyle = "#777d4e";
     ctx.fillRect(0, horizon, width, height - horizon);
 
@@ -210,6 +262,30 @@ function createDriveView(canvas, wildlife) {
       shape(ctx, paint, points);
     }
 
+    function roadTexture(depth) {
+      if (!clay.naturalWidth || depth > 72) return;
+      const divisions = depth < 12 ? 8 : depth < 28 ? 3 : 1;
+      const stripHeight = clay.height / divisions;
+      for (let i = 0; i < divisions; i++) {
+        const start = depth + STEP * i / divisions;
+        const end = start + STEP / divisions;
+        const a = project(start, -ROAD_WIDTH), b = project(start, ROAD_WIDTH);
+        const c = project(end, ROAD_WIDTH), d = project(end, -ROAD_WIDTH);
+        if (!a || !b || !c || !d) continue;
+        // Each pair of triangles maps a strip of clay to its fixed place on the trail.
+        for (const [origin, right, bottom, opposite] of [[a,b,d,false],[c,d,b,true]]) {
+          ctx.save();
+          ctx.beginPath(); ctx.moveTo(origin.x, origin.y); ctx.lineTo(right.x, right.y);
+          ctx.lineTo(bottom.x, bottom.y); ctx.closePath(); ctx.clip();
+          ctx.transform(right.x-origin.x, right.y-origin.y, bottom.x-origin.x,
+            bottom.y-origin.y, origin.x, origin.y);
+          if (opposite) { ctx.translate(1,1); ctx.scale(-1,-1); }
+          ctx.drawImage(clay, 0, i * stripHeight, clay.width, stripHeight, 0, 0, 1, 1);
+          ctx.restore();
+        }
+      }
+    }
+
     const nearStart = Math.floor(z / STEP);
     for (let segment = nearStart + Math.floor(SIGHT / STEP); segment >= Math.max(0, nearStart - 5); segment--) {
       const depth = segment * STEP - z;
@@ -223,6 +299,7 @@ function createDriveView(canvas, wildlife) {
       for (const track of [-1.06, 1.06]) {
         ribbon(near, far, track - 0.24, track + 0.24, distant > 0.4 ? "#8f7853" : "#674831");
       }
+      roadTexture(depth);
       const trailMetre = segment * STEP;
       if (trailMetre >= 66 && trailMetre <= 235) {
         ribbon(near, far, -7.02, -4.76, "#5d624a");
@@ -236,7 +313,7 @@ function createDriveView(canvas, wildlife) {
         ellipse(ctx, mark.x, mark.y, spread, spread * 0.17, "#4b4c35");
         ellipse(ctx, mark.x + spread * 0.08, mark.y - spread * 0.018, spread * 0.88, spread * 0.115, "#8a8b62");
       }
-      if (depth > 70) continue;
+      if (depth > 70 || clay.naturalWidth) continue;
       for (let index = 0; index < tile.stones.length; index++) {
         const stone = tile.stones[index];
         const stoneDepth = depth + (index + 1) * STEP / (tile.stones.length + 1);
@@ -303,11 +380,25 @@ function createDriveView(canvas, wildlife) {
       if (item.species) {
         const size = item.base.scale * (item.species === 'elephant' ? 1.32 : 0.62);
         ellipse(ctx, item.base.x, item.base.y, size, size * 0.22, '#20251872');
-        const projectVertex = (x, y, depth) => {
-          const vertex = relative(x, item.ground + y, depth);
-          return vertex.depth >= nearClip ? screen(vertex) : null;
-        };
-        drawWildlife(ctx, item, projectVertex, fog);
+        if (animalAtlas.complete && animalAtlas.naturalWidth) {
+          const [sx, sy, sw, sh, metres] = spriteCells[item.species];
+          const tall = metres * item.base.scale;
+          const wide = tall * sw / sh;
+          const movement = item.gait * Math.sin(item.phase) * tall * 0.012;
+          ctx.save();
+          ctx.globalAlpha = 1 - fog;
+          ctx.translate(item.base.x, item.base.y - movement);
+          if (item.yaw > 1.6) ctx.scale(-1, 1);
+          ctx.drawImage(animalAtlas, sx, sy, sw, sh,
+            -wide / 2, -tall, wide, tall);
+          ctx.restore();
+        } else {
+          const projectVertex = (x, y, depth) => {
+            const vertex = relative(x, item.ground + y, depth);
+            return vertex.depth >= nearClip ? screen(vertex) : null;
+          };
+          drawWildlife(ctx, item, projectVertex, fog);
+        }
       } else {
         ctx.globalAlpha = 1 - fog;
         const {point, tall, wide, art} = item;
@@ -321,7 +412,29 @@ function createDriveView(canvas, wildlife) {
     vignette.addColorStop(1, "#111d18b2");
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, width, height);
-    cockpit(bob, steer);
+    const headYaw = heading - vehicleHeading;
+    if (dashboard) {
+      // Each strip is fixed in the jeep. Rotate its camera coordinates about the seat.
+      const strips = 64, strip = dashboard.width / strips;
+      const cos = Math.cos(headYaw), sin = Math.sin(headYaw);
+      for (let i = 0; i < strips; i++) {
+        const left = (i / strips - 0.5) * width / focal;
+        const right = left + width / (strips * focal);
+        const zl = cos + left * sin, zr = cos + right * sin;
+        if (Math.min(zl,zr) <= 0.05) continue;
+        const x1 = width / 2 + focal * (left * cos - sin) / zl;
+        const x2 = width / 2 + focal * (right * cos - sin) / zr;
+        if (x2 < 0 || x1 > width) continue;
+        const scale = 2 / (zl + zr);
+        ctx.drawImage(dashboard, i * strip, 0, strip, dashboard.height,
+          x1, horizon * (1-scale), x2-x1+0.5, height * scale);
+      }
+    } else {
+      ctx.save();
+      ctx.translate(-focal * Math.tan(headYaw), 0);
+      cockpit(0, steer);
+      ctx.restore();
+    }
     visible.sort((a, b) => a.centre - b.centre);
     return [...new Set(visible.map(item => item.animal))];
   }
