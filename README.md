@@ -1,19 +1,28 @@
 # Jungle Safari
 
-Drive an 870-metre forest trail and record six wildlife sightings: spotted deer, Indian elephant, gaur, peafowl, Bengal tiger and Asiatic lion. The terrain is drawn live as the jeep moves. Animals walk across the track; stop and watch for them to turn towards the jeep. The graphics are stylised, not photographic.
+## Development checks
+
+Follow [AGENTS.md](AGENTS.md) before every commit. Run the checks relevant to the final changes, fix failures, and record the results. Gameplay changes also require browser testing of controls, wildlife crossings and reactions, and safe stopping and restarting after crossings. If a required check cannot run, report the blocker and leave the changes uncommitted.
+
+Drive a safari jeep through a rain-soaked rainforest and record wildlife in your field journal. The 870-metre route has six animal encounters, including Indian elephants, a Bengal tiger and an Asiatic lion. Animals walk across the trail, pause to face the jeep, and continue into the forest. The vehicle slows and stops ahead of crossings.
 
 ## Play locally
 
-Open `dist/index.html` in a browser, or run `python3 -m http.server 8000 --directory dist` from the project folder and open http://localhost:8000.
+Open `dist/index.html` in a browser or start a static server from the project folder.
+
+```sh
+python3 -m http.server 8000 --directory dist
+```
+
+Then open `http://localhost:8000`.
 
 | Action | Keyboard |
 | --- | --- |
 | Accelerate | W or Up |
 | Brake | S, Down or Space |
-| Steer / look when stopped | A / D or Left / Right |
+| Steer | A and D or Left and Right |
+| Look left and right while stopped | A and D or Left and Right |
 | Record a sighting | E |
-| Pause | Escape |
+| Pause or resume | Escape |
 
-Hold the on-screen buttons on touch devices. Slow to 7 km/h or below to record an animal while it is visible. Open the field journal to review sightings. Finish the trail to replay.
-
-The static build has no external dependencies. This release candidate implements the behaviour from the separate project discussions in the repository's game UI rather than importing the separate HTML files.
+Use the keyboard or hold the on-screen driving controls. The left and right controls pan the camera while the jeep is stopped. Slow to 7 km/h or below and face an animal to record it. At a crossing, the jeep stops before the animals and can continue once they clear the track. You can finish the route with any number of sightings and replay at the end.
